@@ -1,0 +1,38 @@
+---
+import { skills } from "../data/profile";
+---
+
+<section class="band skills" id="skills">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <h2>Skills and tools</h2>
+      <p>What I use day to day to take an AI feature from prototype to production.</p>
+    </div>
+    <dl class="table" data-reveal>
+      {skills.map((s) => (
+        <div class="row">
+          <dt>{s.group}</dt>
+          <dd>
+            <ul>{s.items.map((i) => <li>{i}</li>)}</ul>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .skills { background: color-mix(in srgb, var(--sky-2) 60%, transparent); }
+  .table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 64px); margin: 0; }
+  .row { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+  ul { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 0; padding: 0; color: var(--muted); }
+  li { white-space: nowrap; }
+  @media (max-width: 860px) {
+    .table { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  }
+</style>

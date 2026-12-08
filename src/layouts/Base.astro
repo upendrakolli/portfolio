@@ -1,0 +1,91 @@
+---
+import "../styles/global.css";
+import { profile } from "../data/profile";
+import FloatingBackground from "../components/FloatingBackground.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = `${profile.name} · ${profile.role}`,
+  description = profile.summary,
+} = Astro.props;
+
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+
+// Add public/og-image.png (1200×630) and set this to true for LinkedIn/Twitter link previews.
+const HAS_OG_IMAGE = false;
+const ogImage = HAS_OG_IMAGE && Astro.site ? new URL("/og-image.png", Astro.site).href : undefined;
+
+const personLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  jobTitle: profile.role,
+  worksFor: { "@type": "Organization", name: profile.company },
+  email: `mailto:${profile.email}`,
+  sameAs: [profile.linkedin, profile.github].filter(Boolean),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script is:inline>document.documentElement.classList.add("js");</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#e7f0ff" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
+  </head>
+  <body>
+    <FloatingBackground />
+    <slot />
+    <script>
+      {
+        // Section transitions: each section animates in when you scroll to it,
+        // and resets once it is fully off screen so it plays again next time.
+        document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((b) =>
+          Array.from(b.children).forEach((c, i) => (c as HTMLElement).style.setProperty("--i", String(Math.min(i, 8)))),
+        );
+        const sectionsToReveal = document.querySelectorAll<HTMLElement>("main > section:not(.hero)");
+        const setShown = (sec: Element, on: boolean) => {
+          sec.classList.toggle("shown", on);
+          sec.querySelectorAll("[data-reveal]").forEach((b) => b.classList.toggle("in", on));
+        };
+        if ("IntersectionObserver" in window) {
+          const sectionObserver = new IntersectionObserver(
+            (entries) => entries.forEach((e) => {
+              if (e.isIntersecting && e.intersectionRatio >= 0.1) setShown(e.target, true);
+              else if (!e.isIntersecting) setShown(e.target, false);
+            }),
+            { threshold: [0, 0.1, 0.25] },
+          );
+          sectionsToReveal.forEach((s) => sectionObserver.observe(s));
+        } else {
+          sectionsToReveal.forEach((s) => setShown(s, true));
+        }
+      }
+    </script>
+  </body>
+</html>

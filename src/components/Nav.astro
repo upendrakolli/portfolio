@@ -1,0 +1,53 @@
+---
+import { profile } from "../data/profile";
+const links = [
+  { href: "#projects", label: "Projects" },
+  { href: "#experience", label: "Experience" },
+  { href: "#skills", label: "Skills" },
+  { href: "#contact", label: "Contact" },
+];
+---
+
+<header class="nav enter" style="--d: 0ms">
+  <div class="wrap row">
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>{profile.name}</a>
+    <nav aria-label="Sections">
+      <ul>
+        {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+    <a class="btn btn-line cv" href={profile.resume} download>Resume</a>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(12px);
+    padding-inline: max(5vw, 16px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .row { display: flex; align-items: center; gap: 24px; min-height: 64px; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; white-space: nowrap;
+  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--grad); }
+  nav { margin-left: auto; overflow-x: auto; }
+  ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  ul a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+    color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; border-radius: 10px; white-space: nowrap;
+  }
+  ul a:hover { background: var(--lav-soft); color: var(--ink); }
+  .cv { min-height: 40px; padding: 0 16px; flex: none; }
+  @media (max-width: 720px) {
+    .row { gap: 8px; }
+    ul li:nth-child(2), ul li:nth-child(3) { display: none; }
+  }
+  @media (max-width: 440px) {
+    ul { display: none; }
+    .cv { margin-left: auto; }
+  }
+</style>

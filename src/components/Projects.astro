@@ -1,0 +1,239 @@
+---
+import { projects } from "../data/profile";
+import ProjectArt from "./ProjectArt.astro";
+import ProjectIcon from "./ProjectIcon.astro";
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+// Real project images: drop a file named after the project id into src/assets/projects/
+// (e.g. dotai.jpg, intervyoo.png). Projects without one use the drawn icon and illustration.
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/projects/*.{jpg,jpeg,png,webp}", { eager: true });
+const imageFor = (id: string) =>
+  Object.entries(files).find(([path]) => path.split("/").pop()?.replace(/\.\w+$/, "") === id)?.[1].default;
+---
+
+<section class="band projects" id="projects">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <h2>Projects</h2>
+      <p>AI products I've built at CodeRythm Technologies. Select a project to read the full story.</p>
+    </div>
+
+    <ol class="zig">
+      {projects.map((p, i) => (
+        <li class={`row ${i % 2 === 0 ? "right" : "left"}`} id={`project-${p.id}`} data-row={p.id}>
+          <div class="ball">
+          <div class="drop">
+          {(() => { const img = imageFor(p.id); return (
+          <button
+            class={`disc ${img ? "has-img" : ""}`}
+            type="button"
+            aria-expanded="false"
+            aria-controls={`desc-${p.id}`}
+            data-disc={p.id}
+            style={`--k: ${i}`}
+          >
+            {img ? (
+              <Image class="photo" src={img} alt="" widths={[320, 640]} sizes="300px" />
+            ) : (
+              <ProjectIcon art={p.art} />
+            )}
+            <span class="name">{p.name}</span>
+            <span class="line">{p.tagline}</span>
+          </button>
+          ); })()}
+          </div>
+          <span class="ground" aria-hidden="true"></span>
+          </div>
+
+          <div class="desc" id={`desc-${p.id}`} role="region" aria-label={`${p.name} details`} inert>
+            <div class="desc-in">
+              <div class="card">
+                {imageFor(p.id) ? (
+                  <Image class="art-img" src={imageFor(p.id)!} alt={`${p.name}`} widths={[640, 1200]} sizes="(max-width: 760px) 100vw, 600px" />
+                ) : (
+                  <div class="art"><ProjectArt art={p.art} /></div>
+                )}
+                <div class="body">
+                  <h3>{p.name}</h3>
+                  <p class="kind">{p.kind}</p>
+                  <p class="problem">{p.problem}</p>
+                  <h4>What I built</h4>
+                  <ul class="built">{p.built.map((b) => <li>{b}</li>)}</ul>
+                  <h4>Tech</h4>
+                  <ul class="tech">{p.tech.map((t) => <li>{t}</li>)}</ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .zig { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(28px, 4vw, 48px); }
+
+  /* Each row: the circle on one side, its description on the other.
+     Rows alternate: first circle on the right, next on the left, and so on. */
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+  .row.right .ball { grid-column: 2; grid-row: 1; justify-self: center; }
+  .row.right .desc { grid-column: 1; grid-row: 1; --from: -48px; }
+  .row.left .ball { grid-column: 1; grid-row: 1; justify-self: center; }
+  .row.left .desc { grid-column: 2; grid-row: 1; --from: 48px; }
+
+  /* Falling-ball entrance: as you scroll to a project, its circle drops from above,
+     hits the ground, squashes, bounces twice and settles. Replays each time it comes back into view. */
+  .projects { overflow: clip; }
+  .ball { position: relative; padding-bottom: 30px; }
+  .drop { transform-origin: 50% 100%; }
+  .ground {
+    position: absolute; left: 50%; bottom: 0; width: 64%; height: 22px; translate: -50% 0; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(40, 30, 100, 0.28), transparent);
+  }
+  .js .row:not(.dropped) .drop { transform: translateY(-70vh); opacity: 0; }
+  .js .row:not(.dropped) .ground { transform: scale(0.3); opacity: 0; }
+  .js .row.dropped .drop { animation: ball-drop 1.25s both; }
+  .js .row.dropped .ground { animation: ball-shadow 1.25s both; }
+  @keyframes ball-drop {
+    0%   { opacity: 1; transform: translateY(-70vh) scale(0.96, 1.04); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    42%  { transform: translateY(0) scale(1.12, 0.86); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+    58%  { transform: translateY(-16%) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    72%  { transform: translateY(0) scale(1.06, 0.93); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+    83%  { transform: translateY(-5%) scale(1, 1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    92%  { transform: translateY(0) scale(1.02, 0.98); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes ball-shadow {
+    0%   { opacity: 0; transform: scale(0.3); }
+    42%  { opacity: 1; transform: scale(1.12); }
+    58%  { opacity: 0.6; transform: scale(0.8); }
+    72%  { opacity: 1; transform: scale(1.05); }
+    83%  { opacity: 0.85; transform: scale(0.94); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js .row .drop, .js .row .ground { transform: none !important; opacity: 1 !important; }
+  }
+
+  /* Round project */
+  .disc {
+    --size: clamp(240px, 25vw, 300px);
+    position: relative; width: var(--size); aspect-ratio: 1; border-radius: 50%;
+    display: grid; place-content: center; justify-items: center; gap: 10px; padding: 32px; overflow: hidden;
+    text-align: center; color: var(--ink); font: inherit; cursor: pointer;
+    background: var(--panel); border: 0;
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--rule);
+    transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    --float: -8px; animation: float 6s ease-in-out infinite; animation-delay: calc(var(--k) * -1.5s);
+  }
+  /* gradient ring, drawn with a mask so the inside stays clean */
+  .disc::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 3px;
+    background: var(--grad);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0.35; transition: opacity 0.35s var(--ease);
+  }
+  .disc:hover { box-shadow: 0 24px 56px -24px rgba(110, 80, 200, 0.55), inset 0 0 0 1px var(--rule); }
+  .disc:hover::before, .disc[aria-expanded="true"]::before { opacity: 1; }
+  .disc[aria-expanded="true"] { animation-play-state: paused; box-shadow: 0 24px 60px -22px rgba(229, 72, 107, 0.5); }
+  .disc:focus-visible { outline-offset: 6px; }
+  .name { position: relative; font-family: var(--display); font-weight: 700; font-size: 25px; letter-spacing: -0.01em; line-height: 1.1; }
+  .line { position: relative; font-size: 15px; line-height: 1.4; color: var(--muted); max-width: 18ch; }
+
+  /* With a real image: the photo fills the circle, text sits on a dark fade at the bottom */
+  .disc.has-img { place-content: end center; padding-bottom: 18%; }
+  .disc :global(.photo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+  .disc.has-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(22, 16, 52, 0.88) 100%); }
+  .disc.has-img .name, .disc.has-img .line { z-index: 1; color: #fff; }
+  .disc.has-img .line { color: #e6e3ff; }
+  .disc.has-img::before { z-index: 2; }
+  .disc.has-img:hover :global(.photo) { transform: scale(1.06); }
+  .card :global(.art-img) { display: block; width: 100%; aspect-ratio: 5 / 2; object-fit: cover; }
+
+  /* Description: hidden until its circle is clicked, then slides in from the circle's side */
+  .desc {
+    display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateX(var(--from, 0));
+    transition: grid-template-rows 0.5s var(--ease), opacity 0.45s var(--ease), transform 0.5s var(--ease);
+  }
+  .desc-in { overflow: hidden; min-height: 0; }
+  .row.open .desc { grid-template-rows: 1fr; opacity: 1; transform: none; }
+  .card { border-radius: 22px; overflow: hidden; background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--shadow); margin: 4px; }
+  .art { aspect-ratio: 5 / 2; padding: 14px 24px; background: linear-gradient(135deg, var(--sky), var(--lav-soft)); }
+  .body { display: grid; gap: 10px; padding: 22px clamp(18px, 3vw, 30px) 26px; }
+  .kind { color: var(--muted); font-size: 15px; margin-top: -4px; }
+  .problem { font-size: 17px; }
+  h4 { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .built { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+  .built li::marker { color: var(--red); }
+  .tech { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  .tech li { font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--lav-soft); color: var(--ink); white-space: nowrap; }
+
+  /* Phones: one column, circle first, description opens underneath */
+  @media (max-width: 760px) {
+    .row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .row.right .ball, .row.left .ball { grid-column: 1; grid-row: 1; }
+    .row.right .desc, .row.left .desc { grid-column: 1; grid-row: 2; --from: 0; transform: translateY(-12px); }
+    .row.open .desc { transform: none; }
+    .row:not(.open) { gap: 0; }
+  }
+</style>
+
+<script>
+  {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-row]"));
+
+    const setOpen = (row: HTMLElement, on: boolean) => {
+      row.classList.toggle("open", on);
+      row.querySelector("[data-disc]")?.setAttribute("aria-expanded", String(on));
+      const desc = row.querySelector<HTMLElement>(".desc");
+      if (desc) desc.inert = !on;
+    };
+
+    // One project open at a time; clicking an open circle closes it.
+    const toggle = (row: HTMLElement, force?: boolean) => {
+      const on = force ?? !row.classList.contains("open");
+      rows.forEach((r) => r !== row && setOpen(r, false));
+      setOpen(row, on);
+    };
+
+    rows.forEach((row) => row.querySelector("[data-disc]")?.addEventListener("click", () => toggle(row)));
+
+    // Ball drop: trigger when a row is a third in view; reset once it is fully off screen
+    if ("IntersectionObserver" in window) {
+      const ballObserver = new IntersectionObserver(
+        (entries) => entries.forEach((e) => {
+          if (e.isIntersecting && e.intersectionRatio >= 0.33) e.target.classList.add("dropped");
+          else if (!e.isIntersecting) e.target.classList.remove("dropped");
+        }),
+        { threshold: [0, 0.33, 0.6] },
+      );
+      rows.forEach((r) => ballObserver.observe(r));
+    } else {
+      rows.forEach((r) => r.classList.add("dropped"));
+    }
+
+    // Esc closes the open project
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const open = rows.find((r) => r.classList.contains("open"));
+      if (open) { toggle(open, false); open.querySelector<HTMLElement>("[data-disc]")?.focus(); }
+    });
+
+    // #project-<id> links (shareable, and used by the chatbot) open that project and scroll to it
+    const openFromHash = () => {
+      const m = location.hash.match(/^#project-([\w-]+)$/);
+      if (!m) return;
+      const row = rows.find((r) => r.dataset.row === m[1]);
+      if (!row) return;
+      toggle(row, true);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      history.replaceState(null, "", location.pathname + location.search); // so the same link works again
+    };
+    window.addEventListener("hashchange", openFromHash);
+    openFromHash();
+  }
+</script>

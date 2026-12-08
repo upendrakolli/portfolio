@@ -1,0 +1,23 @@
+---
+import PipelineGraphic from "./PipelineGraphic.astro";
+---
+
+<section class="band build" id="pipeline">
+  <div class="wrap" data-reveal>
+    <div class="head">
+      <h2>How I build</h2>
+      <p>The path a question takes through the voice and RAG systems I work on, from a spoken query to a spoken answer, with RAGAS scoring retrieval and generation along the way.</p>
+    </div>
+    <div class="map">
+      <PipelineGraphic />
+    </div>
+  </div>
+</section>
+
+<style>
+  .build { background: color-mix(in srgb, var(--sky-2) 60%, transparent); }
+  .map {
+    padding: 24px clamp(12px, 2vw, 28px) 12px;
+    border-radius: 24px; background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--shadow);
+  }
+</style>

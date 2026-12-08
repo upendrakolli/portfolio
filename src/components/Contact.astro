@@ -1,0 +1,136 @@
+---
+import { profile, chat } from "../data/profile";
+const year = new Date().getFullYear();
+---
+
+<section class="contact" id="contact">
+  <div class="wrap cols" data-reveal>
+    <div class="intro">
+      <h2>Let's build something useful with AI</h2>
+      <p>Open to ML engineering roles and interesting RAG or voice AI projects. The fastest way to reach me is email.</p>
+      <div class="mail">
+        <a class="addr" href={`mailto:${profile.email}`}>{profile.email}</a>
+        <button class="btn btn-line" type="button" data-copy={profile.email}>Copy email</button>
+      </div>
+      <div class="links">
+        <a class="btn btn-solid" href={profile.linkedin} target="_blank" rel="noopener">Connect on LinkedIn</a>
+        {profile.github && <a class="btn btn-line" href={profile.github} target="_blank" rel="noopener">GitHub</a>}
+        <a class="btn btn-line" href={profile.resume} download>Resume</a>
+      </div>
+    </div>
+
+    {!profile.formEndpoint && (
+      <div class="ask">
+        <h3>Quick question?</h3>
+        <p>The assistant knows my resume and can answer right away, or take you to the right part of the page.</p>
+        <ul>
+          {chat.suggestions.slice(0, 3).map((q) => <li><button type="button" data-ask={q}>{q}</button></li>)}
+        </ul>
+        <button class="btn btn-solid" type="button" data-open-chat>{chat.name}</button>
+      </div>
+    )}
+
+    {profile.formEndpoint && (
+      <form class="form" action={profile.formEndpoint} method="POST" data-form>
+        <label for="c-name">Name</label>
+        <input id="c-name" name="name" autocomplete="name" required />
+        <label for="c-email">Email</label>
+        <input id="c-email" name="email" type="email" autocomplete="email" required />
+        <label for="c-msg">Message</label>
+        <textarea id="c-msg" name="message" rows="5" required></textarea>
+        <button class="btn btn-solid" type="submit">Send message</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+    )}
+  </div>
+
+  <footer class="wrap foot">
+    <span>© {year} {profile.name}</span>
+    <a href="#top">Back to top</a>
+  </footer>
+</section>
+
+<style>
+  .contact {
+    background: radial-gradient(70% 90% at 90% 10%, color-mix(in srgb, var(--lav-soft) 70%, transparent), transparent 70%), linear-gradient(180deg, transparent, color-mix(in srgb, var(--sky) 70%, transparent));
+    padding: clamp(56px, 8vw, 104px) max(5vw, 16px) 28px;
+  }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: clamp(32px, 5vw, 72px); align-items: center; }
+  .intro { display: grid; gap: 20px; }
+  .intro > p { color: var(--muted); font-size: 17px; max-width: 52ch; }
+  .mail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .addr {
+    font-family: var(--display); font-weight: 700; font-size: clamp(20px, 2.6vw, 28px); overflow-wrap: anywhere; text-decoration: none;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .ask, .form {
+    display: grid; gap: 10px; padding: clamp(22px, 3vw, 34px); border-radius: 24px;
+    background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--shadow);
+  }
+  .ask p { color: var(--muted); }
+  .ask .btn { justify-self: start; margin-top: 8px; }
+  .ask ul { display: grid; gap: 8px; list-style: none; margin: 6px 0 0; padding: 0; }
+  .ask li button {
+    font: inherit; font-size: 15px; text-align: left; width: 100%; min-height: 44px; padding: 8px 14px; cursor: pointer;
+    border-radius: 12px; border: 1px solid var(--rule); background: var(--lav-soft); color: var(--ink);
+  }
+  .ask li button:hover { border-color: var(--lav); }
+  label { font-weight: 600; font-size: 15px; margin-top: 6px; }
+  input, textarea {
+    font: 16px/1.5 var(--text); color: var(--ink); background: var(--bg);
+    border: 1.5px solid var(--rule); border-radius: 12px; padding: 11px 14px; width: 100%;
+  }
+  input:focus, textarea:focus { border-color: var(--lav); }
+  textarea { resize: vertical; }
+  .form .btn { justify-self: start; margin-top: 12px; }
+  .status { min-height: 1.5em; font-size: 15px; color: var(--muted); }
+
+  .foot {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    margin-top: clamp(48px, 7vw, 88px); padding-top: 22px; border-top: 1px solid var(--rule);
+    font-size: 14px; color: var(--muted);
+  }
+</style>
+
+<script>
+  {
+    const copyBtn = document.querySelector<HTMLButtonElement>("[data-copy]");
+    copyBtn?.addEventListener("click", async () => {
+      const text = copyBtn.dataset.copy || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "Copied";
+      } catch {
+        copyBtn.textContent = "Select and copy above";
+      }
+      setTimeout(() => (copyBtn.textContent = "Copy email"), 2200);
+    });
+
+    const form = document.querySelector<HTMLFormElement>("[data-form]");
+    if (form) {
+      const status = form.querySelector<HTMLElement>(".status")!;
+      const submit = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        submit.disabled = true;
+        status.textContent = "Sending…";
+        try {
+          const res = await fetch(form.action, {
+            method: "POST",
+            body: new FormData(form),
+            headers: { Accept: "application/json" },
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          form.reset();
+          status.textContent = "Thanks, your message is on its way. I'll reply by email.";
+        } catch {
+          status.textContent = "That didn't go through. Please email me directly instead.";
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    }
+  }
+</script>

@@ -1,0 +1,102 @@
+/* VOICE   personal portfolio: calm, bright and technical, never loud
+   IDEA    a transit line map: the RAG + voice pipeline drawn as a route with stations
+   PICTURE round portrait with a lavender-to-red ring in the hero; the pipeline map in its own band
+   COLOUR  white ground, light blue and lavender fields, lavender-to-red accent; deep indigo at night
+   TYPE    Inter Tight 700 for display, Inter for text
+   LAYOUT  text left, portrait centre-right on laptops; portrait on top on phones */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #13122a);
+  --sky: light-dark(#e7f0ff, #1b2142);
+  --sky-2: light-dark(#f4f8ff, #171a38);
+  --blue: light-dark(#4a7fe6, #8fb2ff);
+  --lav: light-dark(#b8a6f2, #c9bbff);
+  --lav-soft: light-dark(#f1edff, #221f44);
+  --red: light-dark(#e0405f, #ff6b8a);
+  --grad: linear-gradient(135deg, #b8a6f2 0%, #d57ab0 55%, #e5486b 100%);
+  --ink: light-dark(#1d1b3a, #ecebff);
+  --muted: light-dark(#55537a, #aeacd0);
+  --rule: light-dark(#e3e1f3, #2c2a52);
+  --panel: light-dark(#ffffff, #1a1937);
+  --link: light-dark(#3a64c8, #a9c4ff);
+  --shadow: 0 18px 48px -24px light-dark(rgba(60, 50, 140, 0.35), rgba(0, 0, 0, 0.6));
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; background: var(--bg); }
+/* body stays transparent so the fixed floating background (z-index -1) shows through */
+body { margin: 0; background: transparent; color: var(--ink); font: 16px/1.6 var(--text); overflow-x: clip; }
+img, svg { max-width: 100%; }
+a { color: var(--link); }
+h1, h2, h3 { font-family: var(--display); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(30px, 4vw, 44px); }
+h3 { font-size: 22px; }
+p { margin: 0; }
+
+.wrap { max-width: 1240px; margin-inline: auto; }
+.band { padding-block: clamp(56px, 7vw, 100px); padding-inline: max(5vw, 16px); }
+.head { display: grid; gap: 12px; margin-bottom: clamp(28px, 4vw, 48px); max-width: 680px; }
+.head p { color: var(--muted); font-size: 17px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
+  border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none;
+  border: 2px solid transparent; cursor: pointer; font-family: inherit; color: inherit;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-solid { background: var(--grad); color: #fff; box-shadow: 0 10px 24px -12px rgba(229, 72, 107, 0.7); }
+.btn-solid:hover { box-shadow: 0 14px 30px -12px rgba(229, 72, 107, 0.8); }
+.btn-line { border-color: var(--lav); background: transparent; }
+.btn-line:hover { border-color: var(--red); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+/* Section highlight used when the chatbot navigates somewhere */
+.flash { animation: flash 1.6s var(--ease); }
+@keyframes flash {
+  0% { box-shadow: inset 0 0 0 0 transparent; }
+  25% { box-shadow: inset 0 0 0 4px var(--lav); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+/* ---------- Motion ----------
+   Content is visible by default. The `js` class (set in <head>) adds the
+   starting state, so if scripts fail nothing stays hidden. */
+.js .enter { animation: rise 0.7s var(--ease) both; animation-delay: var(--d, 0ms); }
+/* Section transitions: as you scroll to a section, the whole block slides up and
+   fades in, then its contents follow one after another. Replays each time. */
+.js main > section:not(.hero) > .wrap {
+  opacity: 0; transform: translateY(64px) scale(0.985);
+  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+}
+.js main > section.shown > .wrap { opacity: 1; transform: none; }
+.js [data-reveal] > * { opacity: 0; transform: translateY(28px); }
+.js [data-reveal].in > * {
+  opacity: 1; transform: none;
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+  transition-delay: calc(150ms + var(--i, 0) * 110ms);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+/* Continuous gentle floating, used by the portrait, orbs, icons and chat button */
+@keyframes float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, var(--float, -12px), 0); }
+}
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(var(--dx, 24px), var(--dy, -18px), 0) scale(1.06); }
+  66% { transform: translate3d(calc(var(--dx, 24px) * -0.6), calc(var(--dy, -18px) * -0.8), 0) scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js [data-reveal] > *, .js main > section:not(.hero) > .wrap { opacity: 1; transform: none; }
+}

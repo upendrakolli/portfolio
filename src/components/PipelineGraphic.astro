@@ -1,0 +1,125 @@
+---
+import { pipeline } from "../data/profile";
+---
+
+<figure class="pipe" data-pipeline data-stations={JSON.stringify(pipeline)}>
+  <svg
+    role="img"
+    aria-label={`A voice RAG pipeline drawn as a transit line: ${pipeline.map((s) => s.name).join(", then ")}, with a RAGAS evaluation loop between retrieval and generation.`}
+  ></svg>
+  <!-- Fallback for no-JS visitors -->
+  <noscript>
+    <ol class="fallback">{pipeline.map((s) => <li><b>{s.name}</b> {s.sub}</li>)}</ol>
+  </noscript>
+</figure>
+
+<style>
+  .pipe { position: relative; margin: 0; height: 300px; }
+  .pipe svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .fallback { color: var(--muted); padding-left: 20px; }
+  .pipe :global(.nm) { font: 600 15px var(--text); fill: var(--ink); }
+  .pipe :global(.sb) { font: 400 13px var(--text); fill: var(--muted); }
+  .pipe :global(.ev) { font: 600 14px var(--text); fill: var(--red); }
+</style>
+
+<script>
+  {
+    const fig = document.querySelector<HTMLElement>("[data-pipeline]");
+    const svg = fig?.querySelector("svg");
+    if (fig && svg) {
+      const stations: { name: string; sub: string }[] = JSON.parse(fig.dataset.stations || "[]");
+      const n = stations.length;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const esc = (s: string) =>
+        s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+      let pts: { x: number; y: number }[] = [];
+      let token: SVGGElement | null = null;
+      let dots: SVGCircleElement[] = [];
+      const start = performance.now();
+      const PERIOD = 9000;
+
+      const draw = () => {
+        const W = fig.clientWidth;
+        const vertical = W < 940;
+        const H = vertical ? n * 68 + 8 : 300;
+        fig.style.height = H + "px";
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+        let out = "";
+        if (vertical) {
+          const x = 22;
+          pts = stations.map((_, i) => ({ x, y: 26 + i * 68 }));
+          out += `<line x1="${x}" y1="${pts[0].y}" x2="${x}" y2="${pts[n - 1].y}" stroke="var(--blue)" stroke-width="10" stroke-linecap="round"/>`;
+          stations.forEach((s, i) => {
+            const p = pts[i];
+            out += `<text class="nm" x="${x + 30}" y="${p.y}">${esc(s.name)}</text>`;
+            out += `<text class="sb" x="${x + 30}" y="${p.y + 19}">${esc(s.sub)}</text>`;
+          });
+        } else {
+          const mx = 64;
+          const y = 150;
+          const step = (W - mx * 2) / (n - 1);
+          pts = stations.map((_, i) => ({ x: mx + i * step, y }));
+          // RAGAS evaluation loop: Generate feeds back to Retrieve
+          const r = pts[3], g = pts[4];
+          const midX = (r.x + g.x) / 2;
+          out += `<path d="M${g.x} ${y} C ${g.x} ${y + 92}, ${r.x} ${y + 92}, ${r.x} ${y}" fill="none" stroke="var(--red)" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+          out += `<circle cx="${midX}" cy="${y + 69}" r="7" fill="var(--bg)" stroke="var(--red)" stroke-width="3"/>`;
+          out += `<text class="ev" x="${midX}" y="${y + 104}" text-anchor="middle">RAGAS evaluation</text>`;
+          out += `<text class="sb" x="${midX}" y="${y + 123}" text-anchor="middle">faithfulness, relevance</text>`;
+          // main line
+          out += `<line x1="${pts[0].x}" y1="${y}" x2="${pts[n - 1].x}" y2="${y}" stroke="var(--blue)" stroke-width="10" stroke-linecap="round"/>`;
+          stations.forEach((s, i) => {
+            const p = pts[i];
+            // end stations hang their labels inward so nothing runs off the edge
+            const [ax, anchor] = i === 0 ? [p.x - 14, "start"] : i === n - 1 ? [p.x + 14, "end"] : [p.x, "middle"];
+            out += `<text class="nm" x="${ax}" y="${y - 50}" text-anchor="${anchor}">${esc(s.name)}</text>`;
+            out += `<text class="sb" x="${ax}" y="${y - 30}" text-anchor="${anchor}">${esc(s.sub)}</text>`;
+          });
+        }
+        // stations (white interchange discs)
+        pts.forEach((p) => {
+          out += `<circle class="st" cx="${p.x}" cy="${p.y}" r="11" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/>`;
+        });
+        // the travelling query
+        out += `<g class="tok"><circle r="13" fill="var(--red)" opacity="0.22"/><circle r="8" fill="var(--red)" stroke="var(--bg)" stroke-width="3"/></g>`;
+        svg.innerHTML = out;
+        token = svg.querySelector<SVGGElement>(".tok");
+        dots = Array.from(svg.querySelectorAll<SVGCircleElement>(".st"));
+        place(reduce.matches ? 4 : progress(performance.now()));
+      };
+
+      // position along the line, easing so the token dwells at each station
+      const progress = (now: number) => {
+        const t = ((now - start) % PERIOD) / PERIOD;
+        const raw = t * (n - 1);
+        const i = Math.floor(raw);
+        const f = raw - i;
+        const ease = f * f * (3 - 2 * f);
+        return Math.min(i + ease, n - 1);
+      };
+
+      const place = (pos: number) => {
+        if (!token || pts.length < 2) return;
+        const i = Math.min(Math.floor(pos), n - 2);
+        const f = pos - i;
+        const a = pts[i], b = pts[i + 1];
+        const x = a.x + (b.x - a.x) * f;
+        const y = a.y + (b.y - a.y) * f;
+        token.setAttribute("transform", `translate(${x} ${y})`);
+        const near = Math.round(pos);
+        dots.forEach((d, k) => d.setAttribute("fill", k === near && Math.abs(pos - near) < 0.12 ? "var(--lav)" : "var(--bg)"));
+      };
+
+      const tick = (now: number) => {
+        if (!reduce.matches) place(progress(now));
+        requestAnimationFrame(tick);
+      };
+
+      const ro = new ResizeObserver(draw);
+      ro.observe(fig);
+      requestAnimationFrame(tick);
+    }
+  }
+</script>

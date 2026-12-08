@@ -1,0 +1,190 @@
+---
+import { Image } from "astro:assets";
+import photo from "../assets/photo.jpg";
+import { profile } from "../data/profile";
+
+// Split the name into words and letters so it can be typed out and each letter can float.
+let n = 0;
+const nameWords = profile.name.split(" ").map((w) => [...w].map((ch) => ({ ch, i: n++ })));
+---
+
+<section class="hero" id="top">
+  <div class="wrap grid">
+    <div class="copy">
+      <p class="hello enter" style="--d: 120ms">Hi, I'm</p>
+      <h1 class="name" aria-label={profile.name} data-typewriter style={`--len: ${Math.max(n, 2)}`}>
+        {nameWords.map((word, wi) => (
+          <>
+            {wi > 0 && <span class="ch sp" aria-hidden="true" style={`--n: ${word[0].i}`}> </span>}
+            <span class="word" aria-hidden="true">
+              {word.map((l) => <span class="ch" style={`--n: ${l.i}`}>{l.ch}</span>)}
+            </span>
+          </>
+        ))}<span class="caret" aria-hidden="true"></span>
+      </h1>
+      <p class="role enter" style="--d: 1500ms">{profile.role} at {profile.company}</p>
+      <p class="sum enter" style="--d: 1600ms">{profile.summary}</p>
+      <div class="ctas enter" style="--d: 1700ms">
+        <a class="btn btn-solid" href="#projects">See my projects</a>
+        <button class="btn btn-line" type="button" data-open-chat>Ask about me</button>
+        <a class="btn btn-line" href={profile.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+
+    <div class="portrait enter" style="--d: 250ms">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#b8a6f2" />
+            <stop offset="0.55" stop-color="#d57ab0" />
+            <stop offset="1" stop-color="#e5486b" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="48" pathLength="100" />
+      </svg>
+      <div class="photo">
+        <Image
+          src={photo}
+          alt={`Portrait of ${profile.name}`}
+          widths={[600, 1200]}
+          sizes="(max-width: 860px) 240px, 360px"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+      <p class="badge">Currently at <b>{profile.company}</b></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* See-through wash so the site-wide floating background shows behind the hero */
+  .hero {
+    background:
+      radial-gradient(60% 70% at 85% 30%, color-mix(in srgb, var(--lav-soft) 70%, transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--sky) 75%, transparent) 0%, transparent 100%);
+    padding: clamp(40px, 6vw, 88px) max(5vw, 16px) clamp(56px, 7vw, 96px);
+  }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+  .copy { display: grid; gap: 16px; justify-items: start; }
+
+  /* Lines around the name slide in, then keep floating gently, each on its own beat */
+  .copy > :not(.name) { --float: -6px; animation: float 6s ease-in-out infinite; animation-delay: calc(var(--d, 0ms) * 3); }
+  .js .copy > .enter { animation: rise 0.7s var(--ease) var(--d, 0ms) both, float 6s ease-in-out calc(var(--d, 0ms) * 3 + 900ms) infinite; }
+
+  .hello { font-size: 18px; font-weight: 500; color: var(--muted); }
+  /* Stylish name: Syne display face, one continuous lavender-to-red gradient across all letters */
+  h1 {
+    font-family: "Syne", var(--display); font-weight: 800; letter-spacing: -0.03em;
+    font-size: clamp(46px, 7.4vw, 96px); line-height: 1.02; padding-bottom: 0.08em;
+  }
+  .ch:not(.sp) {
+    background: linear-gradient(100deg, #8f7be8 0%, #b98ae0 30%, #d86fa6 65%, #e5486b 100%);
+    background-size: calc(var(--len) * 100%) 100%;
+    background-position: calc(var(--n) / (var(--len) - 1) * 100%) 0;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* Name: typed out letter by letter (script below), then every letter floats, offset like a wave */
+  .word { display: inline-block; white-space: nowrap; }
+  .ch { display: inline-block; --float: -9px; animation: float 3.4s ease-in-out infinite; animation-delay: calc(2.2s + var(--n) * 140ms); }
+  .sp { white-space: pre; }
+  /* While typing, untyped letters are invisible but keep their space, so nothing jumps */
+  .typing .ch:not(.on) { visibility: hidden; }
+  .caret {
+    display: none; width: 0.07em; height: 0.85em; margin-left: 0.05em; vertical-align: -0.04em;
+    border-radius: 2px; background: var(--grad);
+  }
+  /* Caret blinks while the name rests, and stays solid while typing or erasing */
+  .typing .caret { display: inline-block; animation: caret 0.9s steps(1) infinite; }
+  .typing.busy .caret { animation: none; }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  .role {
+    font-size: 19px; font-weight: 600;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sum { font-size: 17px; color: var(--muted); max-width: 52ch; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+  /* Portrait: smaller, toward the right, with a little breathing room from the edge */
+  .portrait { --sz: clamp(170px, 19vw, 260px); position: relative; justify-self: end; margin-right: clamp(0px, 3vw, 48px); width: calc(var(--sz) + 36px); aspect-ratio: 1; display: grid; place-items: center; }
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; animation: float 6s ease-in-out 1.4s infinite; }
+  .ring circle {
+    fill: none; stroke: url(#ring-grad); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0;
+    transform: rotate(-90deg); transform-origin: 50% 50%;
+  }
+  .js .ring circle { animation: draw 1.4s var(--ease) 0.45s both; }
+  @keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+  .photo {
+    position: relative; z-index: 2; width: var(--sz); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+    background: var(--sky); box-shadow: var(--shadow);
+    animation: float 6s ease-in-out 1.4s infinite;
+  }
+  .js .photo { animation: pop 0.9s var(--ease) 0.3s both, float 6s ease-in-out 1.4s infinite; }
+  @keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* Show the whole photo, filling the circle; the second number of object-position
+     moves it up/down, the first left/right, if you swap the photo. */
+  .photo :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 55% 50%; }
+
+  .badge {
+    position: absolute; z-index: 3; left: -6%; bottom: 8%;
+    background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--shadow);
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; color: var(--muted); white-space: nowrap;
+    --float: -8px; animation: float 5s ease-in-out -2s infinite;
+  }
+  .badge b { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .portrait { order: -1; --sz: clamp(130px, 34vw, 180px); justify-self: center; margin-right: 0; margin-bottom: 18px; }
+    .badge { left: 0; right: 0; margin-inline: auto; width: max-content; bottom: -6%; }
+  }
+</style>
+
+<script>
+  {
+    // Typewriter loop: type the name, hold it (letters float), clear it at once, type it again, forever.
+    // Without JavaScript, or with reduced motion, the full name simply shows.
+    const h1 = document.querySelector<HTMLElement>("[data-typewriter]");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (h1 && !reduce) {
+      const chars = Array.from(h1.querySelectorAll<HTMLElement>(".ch"));
+      const caret = h1.querySelector<HTMLElement>(".caret")!;
+      const HOLD = 3800; // how long the full name stays before erasing
+      const GAP = 700; // pause on an empty line before typing again
+      let i = 0;
+
+      h1.classList.add("typing");
+      chars[0]?.before(caret);
+
+      const later = (fn: () => void, ms: number) => window.setTimeout(fn, ms);
+
+      const typeNext = () => {
+        h1.classList.add("busy");
+        const c = chars[i];
+        c.classList.add("on");
+        c.after(caret); // caret follows the letter just typed
+        i += 1;
+        if (i < chars.length) {
+          // human-ish rhythm: a little random, a short pause after a space
+          later(typeNext, 70 + Math.random() * 60 + (c.classList.contains("sp") ? 160 : 0));
+        } else {
+          h1.classList.remove("busy"); // caret blinks while the name rests
+          later(eraseNext, HOLD);
+        }
+      };
+
+      // Clear the whole name at once, caret back to the start, then type again
+      const eraseNext = () => {
+        chars.forEach((c) => c.classList.remove("on"));
+        chars[0].before(caret);
+        i = 0;
+        later(typeNext, GAP);
+      };
+
+      later(typeNext, 450);
+    }
+  }
+</script>

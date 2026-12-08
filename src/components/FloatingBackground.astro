@@ -1,0 +1,41 @@
+---
+// Site-wide background: a faint engineering grid with a soft light that drifts very slowly behind it.
+// Fixed to the viewport, so it stays calm behind every section. No shapes or bubbles.
+---
+
+<div class="fbg" aria-hidden="true">
+  <div class="light"></div>
+  <div class="grid"></div>
+</div>
+
+<style>
+  .fbg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+
+  /* Ambient light: two broad, very low-contrast washes that slowly shift */
+  .light {
+    position: absolute; inset: -25%;
+    background:
+      radial-gradient(45% 40% at 20% 15%, color-mix(in srgb, var(--blue) 12%, transparent), transparent 70%),
+      radial-gradient(40% 40% at 85% 25%, color-mix(in srgb, var(--lav) 16%, transparent), transparent 70%);
+    animation: ambient 40s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes ambient {
+    from { transform: translate3d(-3%, -2%, 0); }
+    to { transform: translate3d(3%, 3%, 0); }
+  }
+
+  /* Fine grid, strongest near the top of the screen and fading out */
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 85%);
+    mask-image: radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 85%);
+  }
+  @media (max-width: 600px) {
+    .grid { background-size: 40px 40px; }
+  }
+</style>

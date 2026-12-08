@@ -1,0 +1,385 @@
+---
+import { Image } from "astro:assets";
+import photo from "../assets/photo.jpg";
+import { chat, profile, projects } from "../data/profile";
+const projectNames = Object.fromEntries(projects.map((p) => [p.id, p.name]));
+---
+
+<div
+  class="chat"
+  data-chat
+  data-email={profile.email}
+  data-linkedin={profile.linkedin}
+  data-resume={profile.resume}
+  data-projects={JSON.stringify(projectNames)}
+>
+  <button class="fab" type="button" aria-label={chat.name} aria-controls="chat-panel" aria-expanded="false" data-fab>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><circle cx="9" cy="10" r="1.2" fill="currentColor" /><circle cx="13" cy="10" r="1.2" fill="currentColor" /><circle cx="17" cy="10" r="1.2" fill="currentColor" /></svg>
+    <span class="fab-label" aria-hidden="true">{chat.name}</span>
+  </button>
+
+  <section class="panel" id="chat-panel" role="dialog" aria-label={chat.name} hidden>
+    <header class="top">
+      <span class="av"><Image src={photo} alt="" width={256} /></span>
+      <div class="who">
+        <h2>{chat.name}</h2>
+      </div>
+      <button class="x" type="button" aria-label="Close chat" data-close>×</button>
+    </header>
+
+    <div class="log" data-log aria-live="polite">
+      <div class="msg bot"><p>{chat.greeting}</p></div>
+      <div class="sugs" data-sugs>
+        {chat.suggestions.map((q) => <button type="button" data-ask={q}>{q}</button>)}
+      </div>
+    </div>
+
+    <form class="input" data-form>
+      <label class="sr" for="chat-q">Your question</label>
+      <textarea id="chat-q" rows="1" maxlength="500" placeholder="Ask about his projects, skills, experience…" required></textarea>
+      <button class="send" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    </form>
+  </section>
+</div>
+
+<style is:global>
+  .chat { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40; }
+  /* Round chat button; the name shows as a label beside it on hover/focus */
+  .chat .fab {
+    position: relative; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--grad); color: #fff; cursor: pointer;
+    box-shadow: 0 16px 36px -14px rgba(229, 72, 107, 0.75);
+  }
+  .chat .fab::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #d57ab0;
+    animation: chat-pulse 2.8s ease-out 2.5s infinite; opacity: 0;
+  }
+  @keyframes chat-pulse { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.55); opacity: 0; } }
+  .chat .fab-label {
+    position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%; white-space: nowrap;
+    padding: 8px 14px; border-radius: 999px; font: 600 14px var(--text); color: var(--ink);
+    background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease);
+  }
+  .chat .fab:hover .fab-label, .chat .fab:focus-visible .fab-label { opacity: 1; translate: -4px -50%; }
+  .chat .fab { --float: -5px; animation: float 3.6s ease-in-out 2s infinite; }
+  .js .chat .fab { animation: rise 0.7s var(--ease) 1.1s both, float 3.6s ease-in-out 2s infinite; }
+  .chat .fab svg { width: 28px; height: 28px; }
+  /* Unread dot: shown when the bot answered while the panel was closed (e.g. after opening a section on a phone) */
+  .chat .fab.unread::after {
+    content: ""; position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: inset 0 0 0 4px var(--red), 0 0 0 2px var(--red);
+  }
+  .chat.open .fab { display: none; }
+
+  .chat .panel {
+    position: absolute; right: 0; bottom: 0; width: min(400px, calc(100vw - 32px)); height: min(600px, calc(100dvh - 32px));
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 24px;
+    box-shadow: 0 30px 80px -24px rgba(29, 20, 80, 0.45);
+    transform-origin: bottom right; animation: chat-open 0.32s var(--ease);
+  }
+  .chat .panel[hidden] { display: none; }
+  @keyframes chat-open { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+  .chat .top { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; background: linear-gradient(135deg, var(--sky), var(--lav-soft)); border-bottom: 1px solid var(--rule); }
+  .chat .av { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; position: relative; flex: none; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px #c98bc4; }
+  .chat .av img { position: absolute; max-width: none; width: 357%; height: auto; left: -139%; top: -44%; }
+  .chat .who { flex: 1; }
+  .chat .who h2 { font-size: 17px; letter-spacing: -0.01em; }
+  .chat .who p { font-size: 13px; color: var(--muted); }
+  .chat .x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 26px; cursor: pointer; }
+  .chat .x:hover { background: var(--panel); }
+
+  .chat .log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+  .chat .msg { max-width: 88%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat .msg p { margin: 0; }
+  .chat .bot { align-self: flex-start; background: var(--lav-soft); border-bottom-left-radius: 6px; }
+  .chat .user { align-self: flex-end; background: var(--grad); color: #fff; border-bottom-right-radius: 6px; }
+  .chat .note { align-self: flex-start; font-size: 13px; color: var(--muted); padding: 0 4px; }
+  .chat .note::before { content: "↳ "; color: var(--red); }
+
+  .chat .sugs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chat .sugs button, .chat .card button, .chat .card a {
+    font: 500 14px var(--text); min-height: 40px; padding: 8px 14px; border-radius: 999px; cursor: pointer; text-decoration: none;
+    border: 1px solid var(--lav); background: var(--panel); color: var(--ink);
+  }
+  .chat .sugs button:hover, .chat .card button:hover, .chat .card a:hover { border-color: var(--red); }
+
+  .chat .card { align-self: stretch; display: grid; gap: 8px; padding: 14px; border-radius: 16px; border: 1px solid var(--rule); background: var(--sky-2); }
+  .chat .card .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chat .card .addr { font-weight: 600; overflow-wrap: anywhere; }
+
+  .chat .typing { display: inline-flex; gap: 4px; padding: 14px; }
+  .chat .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: chat-blink 1.2s infinite; }
+  .chat .typing i:nth-child(2) { animation-delay: 0.15s; }
+  .chat .typing i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes chat-blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+  .chat .input { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--rule); background: var(--panel); }
+  .chat textarea {
+    flex: 1; resize: none; max-height: 120px; font: 16px/1.4 var(--text); color: var(--ink);
+    overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none;
+    background: var(--bg); border: 1.5px solid var(--rule); border-radius: 14px; padding: 11px 14px;
+  }
+  .chat textarea::-webkit-scrollbar { display: none; }
+  .chat textarea:focus { border-color: var(--lav); outline: none; }
+  .chat .send { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; background: var(--grad); color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .chat .send:disabled { opacity: 0.5; cursor: default; }
+  .chat .send svg { width: 22px; height: 22px; }
+  .chat .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 600px) {
+    .chat .fab-label { display: none; }
+    .chat .fab { width: 58px; height: 58px; }
+    .chat.open { inset: 0; }
+    .chat .panel { position: fixed; inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0; }
+  }
+</style>
+
+<script>
+  {
+    const root = document.querySelector<HTMLElement>("[data-chat]");
+    if (root) {
+      const fab = root.querySelector<HTMLButtonElement>("[data-fab]")!;
+      const panel = root.querySelector<HTMLElement>(".panel")!;
+      const log = root.querySelector<HTMLElement>("[data-log]")!;
+      const form = root.querySelector<HTMLFormElement>("[data-form]")!;
+      const input = root.querySelector<HTMLTextAreaElement>("#chat-q")!;
+      const sendBtn = form.querySelector<HTMLButtonElement>(".send")!;
+      const email = root.dataset.email || "";
+      const linkedin = root.dataset.linkedin || "";
+      const resume = root.dataset.resume || "";
+      const projectNames: Record<string, string> = JSON.parse(root.dataset.projects || "{}");
+      const sectionNames: Record<string, string> = {
+        top: "the top", projects: "Projects", pipeline: "How I build", experience: "Experience", skills: "Skills", contact: "Contact",
+      };
+      const isPhone = () => window.matchMedia("(max-width: 600px)").matches;
+      const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      type Msg = { role: "user" | "assistant"; text: string };
+      let history: Msg[] = [];
+      let busy = false;
+      const STORE = "ask-upendra-v1";
+
+      // ---------- open / close ----------
+      const open = () => {
+        panel.hidden = false;
+        root.classList.add("open");
+        fab.classList.remove("unread");
+        setTimeout(scrollDown, 30);
+        fab.setAttribute("aria-expanded", "true");
+        setTimeout(() => input.focus(), 50);
+      };
+      const close = () => {
+        panel.hidden = true;
+        root.classList.remove("open");
+        fab.setAttribute("aria-expanded", "false");
+        fab.focus({ preventScroll: true });
+      };
+      fab.addEventListener("click", open);
+      root.querySelector("[data-close]")!.addEventListener("click", close);
+      panel.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+      document.querySelectorAll("[data-open-chat]").forEach((b) => b.addEventListener("click", open));
+      // suggestion buttons anywhere on the page (chat panel or contact section)
+      document.addEventListener("click", (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ask]");
+        if (!b) return;
+        open();
+        ask(b.dataset.ask || "");
+      });
+
+      // ---------- rendering (text only, never HTML from the model) ----------
+      const scrollDown = () => (log.scrollTop = log.scrollHeight);
+      const clean = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*•]\s+/gm, "- ");
+      const bubble = (role: Msg["role"], text: string) => {
+        const d = document.createElement("div");
+        d.className = `msg ${role === "user" ? "user" : "bot"}`;
+        d.textContent = text;
+        log.appendChild(d);
+        scrollDown();
+        return d;
+      };
+      const note = (text: string) => {
+        const d = document.createElement("p");
+        d.className = "note";
+        d.textContent = text;
+        log.appendChild(d);
+        scrollDown();
+      };
+      const el = (tag: string, attrs: Record<string, string> = {}, text = "") => {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        if (text) n.textContent = text;
+        return n;
+      };
+      const contactCard = () => {
+        const c = el("div", { class: "card" });
+        c.append(el("span", { class: "addr" }, email));
+        const row = el("div", { class: "row" });
+        const copy = el("button", { type: "button" }, "Copy email") as HTMLButtonElement;
+        copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(email); copy.textContent = "Copied"; } catch { copy.textContent = "Select the address above"; }
+        });
+        row.append(copy, el("a", { href: `mailto:${email}` }, "Send email"), el("a", { href: linkedin, target: "_blank", rel: "noopener" }, "LinkedIn"));
+        c.append(row);
+        log.appendChild(c);
+        scrollDown();
+      };
+      const resumeCard = () => {
+        const c = el("div", { class: "card" });
+        c.append(el("span", {}, "Upendra's resume (PDF)"));
+        const row = el("div", { class: "row" });
+        row.append(el("a", { href: resume, download: "" }, "Download resume"), el("a", { href: resume, target: "_blank", rel: "noopener" }, "Open in new tab"));
+        c.append(row);
+        log.appendChild(c);
+        scrollDown();
+      };
+
+      // ---------- tools: the agentic part ----------
+      const runTool = (name: string, args: Record<string, string>) => {
+        if (name === "navigate_to_section") {
+          const target = document.getElementById(args.section);
+          if (!target) return;
+          if (isPhone()) { close(); fab.classList.add("unread"); }
+          target.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "start" });
+          target.classList.remove("flash");
+          void target.offsetWidth;
+          target.classList.add("flash");
+          setTimeout(() => target.classList.remove("flash"), 1700);
+          note(`Took you to ${sectionNames[args.section] ?? args.section}`);
+        } else if (name === "open_project") {
+          if (!projectNames[args.project]) return;
+          if (isPhone()) { close(); fab.classList.add("unread"); }
+          const hash = `#project-${args.project}`;
+          if (location.hash === hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+          else location.hash = hash;
+          note(`Opened ${projectNames[args.project]}`);
+        } else if (name === "show_contact") {
+          contactCard();
+        } else if (name === "download_resume") {
+          resumeCard();
+        }
+      };
+
+      // ---------- persistence (this tab only) ----------
+      const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(history.slice(-20))); } catch { /* storage off */ } };
+      const restore = () => {
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(STORE) || "[]");
+          if (Array.isArray(saved) && saved.length) {
+            history = saved.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string");
+            root.querySelector("[data-sugs]")?.remove();
+            history.forEach((m) => bubble(m.role, m.text));
+          }
+        } catch { /* ignore */ }
+      };
+      restore();
+
+      // ---------- sending ----------
+      const fail = (message: string) => {
+        bubble("assistant", `${message} You can reach Upendra directly:`);
+        contactCard();
+      };
+
+      async function ask(q: string) {
+        const text = q.trim().slice(0, 500);
+        if (!text || busy) return;
+        busy = true;
+        sendBtn.disabled = true;
+        root.querySelector("[data-sugs]")?.remove();
+        bubble("user", text);
+        history.push({ role: "user", text });
+        input.value = "";
+        input.style.height = "";
+        input.style.overflowY = "hidden";
+
+        const typing = el("div", { class: "msg bot typing", "aria-label": "Assistant is typing" });
+        typing.innerHTML = "<i></i><i></i><i></i>";
+        log.appendChild(typing);
+        scrollDown();
+
+        let answer = "";
+        let segment = "";
+        let out: HTMLElement | null = null;
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: history.slice(-20) }),
+          });
+          if (!res.ok || !res.body) {
+            let msg = "The assistant isn't available right now.";
+            try { const j = await res.json(); if (j?.error) msg = j.error; } catch { /* not json */ }
+            typing.remove();
+            fail(msg);
+            history.pop();
+            return;
+          }
+          const reader = res.body.getReader();
+          const dec = new TextDecoder();
+          let buf = "";
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let nl: number;
+            while ((nl = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, nl).trim();
+              buf = buf.slice(nl + 1);
+              if (!line) continue;
+              let ev: { type: string; text?: string; name?: string; args?: Record<string, string>; message?: string };
+              try { ev = JSON.parse(line); } catch { continue; }
+              if (ev.type === "text" && ev.text) {
+                typing.remove();
+                if (panel.hidden) fab.classList.add("unread");
+                answer += ev.text;
+                segment += ev.text;
+                if (!out) out = bubble("assistant", "");
+                out.textContent = clean(segment).replace(/^\s+/, "");
+                scrollDown();
+              } else if (ev.type === "tool" && ev.name) {
+                typing.remove();
+                out = null; // text after a tool starts a fresh bubble
+                segment = "";
+                if (answer && !answer.endsWith("\n")) answer += "\n";
+                runTool(ev.name, ev.args || {});
+              } else if (ev.type === "error") {
+                typing.remove();
+                if (!answer) { fail(ev.message || "Something went wrong."); history.pop(); return; }
+              }
+            }
+          }
+          typing.remove();
+          if (answer.trim()) {
+            history.push({ role: "assistant", text: clean(answer).trim() });
+          } else {
+            history.push({ role: "assistant", text: "Done." });
+          }
+          save();
+        } catch {
+          typing.remove();
+          fail("I couldn't connect.");
+          history.pop();
+        } finally {
+          busy = false;
+          sendBtn.disabled = false;
+          if (!panel.hidden && !isPhone()) input.focus();
+        }
+      }
+
+      form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(input.value); }
+      });
+      input.addEventListener("input", () => {
+        input.style.height = "";
+        input.style.height = Math.min(input.scrollHeight, 120) + "px";
+        // past the max height, allow scrolling (scrollbar stays hidden)
+        input.style.overflowY = input.scrollHeight > 120 ? "auto" : "hidden";
+      });
+    }
+  }
+</script>
