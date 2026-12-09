@@ -18,7 +18,6 @@ const links = [
     </nav>
     <a class="btn btn-line cv" href={profile.resume} download>Resume</a>
   </div>
-  <span class="progress" aria-hidden="true"></span>
 </header>
 
 <style>
@@ -27,15 +26,7 @@ const links = [
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     backdrop-filter: blur(12px);
     padding-inline: max(5vw, 16px);
-    border-bottom: 1px solid transparent;
-    transition: border-color 0.4s var(--ease), box-shadow 0.4s var(--ease), background-color 0.4s var(--ease);
-  }
-  /* once the page is scrolled the bar gets a hairline and a soft shadow */
-  .nav.scrolled { border-bottom-color: var(--rule); box-shadow: 0 10px 30px -22px rgba(40, 30, 100, 0.45); }
-  /* reading progress */
-  .progress {
-    position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%;
-    background: var(--grad); transform-origin: 0 50%; transform: scaleX(var(--p, 0));
+    border-bottom: 1px solid var(--rule);
   }
   .row { display: flex; align-items: center; gap: 24px; min-height: 64px; }
   .brand {
@@ -49,15 +40,7 @@ const links = [
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
     color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; border-radius: 10px; white-space: nowrap;
   }
-  ul a { position: relative; transition: color 0.3s var(--ease), background-color 0.3s var(--ease); }
   ul a:hover { background: var(--lav-soft); color: var(--ink); }
-  /* current section: darker text and a short gradient underline */
-  ul a.active { color: var(--ink); }
-  ul a::after {
-    content: ""; position: absolute; left: 12px; right: 12px; bottom: 8px; height: 2px; border-radius: 2px;
-    background: var(--grad); transform: scaleX(0); transform-origin: 50% 50%; transition: transform 0.45s var(--ease);
-  }
-  ul a.active::after { transform: scaleX(1); }
   .cv { min-height: 40px; padding: 0 16px; flex: none; }
   @media (max-width: 720px) {
     .row { gap: 8px; }
@@ -68,38 +51,3 @@ const links = [
     .cv { margin-left: auto; }
   }
 </style>
-
-<script>
-  {
-    const nav = document.querySelector<HTMLElement>(".nav");
-    const bar = nav?.querySelector<HTMLElement>(".progress");
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".nav ul a"));
-    // Watch every section (including the intro and "How I build", which have no link)
-    // so the highlight clears or moves correctly in both scroll directions.
-    const targets = Array.from(document.querySelectorAll<HTMLElement>("main > section[id]"));
-
-    // Shadow + progress line, updated once per frame while scrolling
-    let ticking = false;
-    const update = () => {
-      ticking = false;
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      nav?.classList.toggle("scrolled", y > 8);
-      bar?.style.setProperty("--p", String(max > 0 ? Math.min(y / max, 1) : 0));
-    };
-    window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-    update();
-
-    // Highlight the link of the section currently in the middle of the screen
-    if ("IntersectionObserver" in window && targets.length) {
-      const spy = new IntersectionObserver(
-        (entries) => entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          links.forEach((a) => a.classList.toggle("active", a.hash === `#${e.target.id}`));
-        }),
-        { rootMargin: "-45% 0px -50% 0px" },
-      );
-      targets.forEach((t) => spy.observe(t));
-    }
-  }
-</script>
