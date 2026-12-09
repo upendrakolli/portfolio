@@ -54,9 +54,9 @@ const projectNames = Object.fromEntries(projects.map((p) => [p.id, p.name]));
   }
   .chat .fab::before {
     content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #d57ab0;
-    animation: chat-pulse 2.8s ease-out 2.5s infinite; opacity: 0;
+    animation: chat-pulse 4s var(--ease) 3s infinite; opacity: 0;
   }
-  @keyframes chat-pulse { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.55); opacity: 0; } }
+  @keyframes chat-pulse { 0% { transform: scale(1); opacity: 0.5; } 60%, 100% { transform: scale(1.45); opacity: 0; } }
   .chat .fab-label {
     position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%; white-space: nowrap;
     padding: 8px 14px; border-radius: 999px; font: 600 14px var(--text); color: var(--ink);
@@ -64,8 +64,9 @@ const projectNames = Object.fromEntries(projects.map((p) => [p.id, p.name]));
     opacity: 0; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease);
   }
   .chat .fab:hover .fab-label, .chat .fab:focus-visible .fab-label { opacity: 1; translate: -4px -50%; }
-  .chat .fab { --float: -5px; animation: float 3.6s ease-in-out 2s infinite; }
-  .js .chat .fab { animation: rise 0.7s var(--ease) 1.1s both, float 3.6s ease-in-out 2s infinite; }
+  .chat .fab { --float: -3px; animation: float 6s var(--ease-io) 2s infinite; transition: box-shadow 0.4s var(--ease); }
+  .chat .fab:hover { box-shadow: 0 20px 40px -14px rgba(229, 72, 107, 0.85); }
+  .js .chat .fab { animation: rise 0.9s var(--ease) 1.6s both, float 6s var(--ease-io) 2.5s infinite; }
   .chat .fab svg { width: 28px; height: 28px; }
   /* Unread dot: shown when the bot answered while the panel was closed (e.g. after opening a section on a phone) */
   .chat .fab.unread::after {
